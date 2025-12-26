@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Imposter žaidimas</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background: #0f1115;
+    color: #fff;
+  }
+
+  .screen {
+    display: none;
+    min-height: 100vh;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+
+  .active {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  h1 {
+    margin-bottom: 12px;
+  }
+
+  textarea {
+    width: 100%;
+    max-width: 400px;
+    height: 180px;
+    background: #1c1f26;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    padding: 12px;
+    font-size: 16px;
+  }
+
+  button {
+    margin-top: 16px;
+    padding: 14px 20px;
+    font-size: 16px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    background: #2563eb;
+    color: white;
+  }
+
+  button.secondary {
+    background: #374151;
+  }
+
+  button.danger {
+    background: #dc2626;
+  }
+
+  .hold-btn {
+    margin-top: 30px;
+    width: 80%;
+    max-width: 320px;
+    height: 80px;
+    font-size: 20px;
+    background: #111827;
+    border: 2px solid #2563eb;
+  }
+
+  .hidden-word {
+    filter: blur(18px);
+    user-select: none;
+  }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: black;
+    opacity: 0.92;
+    pointer-events: none;
+  }
+
+  .small {
+    opacity: 0.7;
+    font-size: 14px;
+  }
+</style>
+</head>
+
+<body>
+
+<!-- SETUP -->
+<div id="setup" class="screen active">
+  <h1>Imposter žaidimas</h1>
+  <p>Įrašyk vardus (po vieną eilutėje)</p>
+  <textarea id="names"></textarea>
+  <button onclick="startGame()">START</button>
+</div>
+
+<!-- PASS -->
+<div id="pass" class="screen">
+  <h1 id="passText"></h1>
+  <p class="small">Perduok telefoną šiam žaidėjui</p>
+  <button onclick="showReveal()">Rodyti mano žodį</button>
+</div>
+
+<!-- REVEAL -->
+<div id="reveal" class="screen">
+  <div class="overlay"></div>
+  <h1 id="revealTitle" class="hidden-word">ŽODIS</h1>
+  <p class="small">Laikyk nuspaudęs mygtuką</p>
+
+  <button class="hold-btn"
+    onpointerdown="revealWord()"
+    onpointerup="hideWord()"
+    onpointerleave="hideWord()">
+    LAIKYK
+  </button>
+
+  <button class="secondary" onclick="nextPlayer()">Uždaryti ir perduoti</button>
+</div>
+
+<!-- END -->
+<div id="end" class="screen">
+  <h1>Paruošta ✅</h1>
+  <p>Galite pradėti diskusiją</p>
+  <button onclick="restart()">New Game</button>
+</div>
+
+<script>
+const WORDS = [
+  "LED lemputė",
+  "Belaidės ausinės",
+  "Nešiojamas kompiuteris",
+  "Banko kortelė",
+  "Automobilio raktelis",
+  "Išmanusis laikrodis",
+  "Kavos aparatas",
+  "Maršrutizatorius",
+  "USB atmintinė",
+  "Monitorius",
+  "Išorinis diskas",
+  "Telefono dėklas",
+  "Belaidis įkroviklis",
+  "Lagaminas",
+  "Kvepalai",
+  "Elektrinis virdulys",
+  "Termo puodelis",
+  "Vyno taurė",
+  "Fotoaparatas",
+  "Vaizdo kamera"
+];
+
+let players = [];
+let impostorIndex = 0;
+let current = 0;
+let secretWord = "";
+
+function qs(id){ return document.getElementById(id); }
+function show(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  qs(id).classList.add("active");
+}
+
+function startGame(){
+  players = qs("names").value.split("\n").map(v=>v.trim()).filter(v=>v);
+  if(players.length < 3){ alert("Reikia bent 3 žaidėjų"); return; }
+
+  impostorIndex = Math.floor(Math.random()*players.length);
+  secretWord = WORDS[Math.floor(Math.random()*WORDS.length)];
+  current = 0;
+
+  qs("names").value = "";
+  updatePass();
+  show("pass");
+}
+
+function updatePass(){
+  qs("passText").textContent = "Perduok telefoną: " + players[current];
+}
+
+function showReveal(){
+  const title = qs("revealTitle");
+  if(current === impostorIndex){
+    title.textContent = "IMPOSTER";
+  } else {
+    title.textContent = secretWord;
+  }
+  title.classList.add("hidden-word");
+  show("reveal");
+}
+
+function revealWord(){
+  qs("revealTitle").classList.remove("hidden-word");
+}
+
+function hideWord(){
+  qs("revealTitle").classList.add("hidden-word");
+}
+
+function nextPlayer(){
+  current++;
+  if(current >= players.length){
+    show("end");
+  } else {
+    updatePass();
+    show("pass");
+  }
+}
+
+function restart(){
+  show("setup");
+}
+</script>
+
+</body>
+</html>
